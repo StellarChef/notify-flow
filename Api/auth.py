@@ -12,8 +12,16 @@ from Services.auth_service import Auth
 
 load_dotenv()
 
-SECRET_KEY = os.getenv("SECRET_KEY")
+SECRET_KEY = os.getenv("SECRET_KEY", "")
+# Fail fast: without a strong key every token is forgeable or login crashes.
+if len(SECRET_KEY) < 32:
+    raise RuntimeError(
+        "SECRET_KEY is missing or shorter than 32 characters. "
+        "Generate one with: python3 -c \"import secrets; print(secrets.token_urlsafe(64))\""
+    )
 ALGORITHM = "HS256"
+# Read once at import: a bad value fails at startup, not on someone's login.
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -29,7 +37,7 @@ def create_access_token(user: User) -> str:
         "type": "access",
         "iat": datetime.now(timezone.utc),
         "exp": datetime.now(timezone.utc)
-        + timedelta(minutes=int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES"))),
+        + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
