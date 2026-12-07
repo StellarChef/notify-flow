@@ -4,11 +4,9 @@ from fastapi import APIRouter, Header, HTTPException
 
 from Database.repository import Repository
 from Services.adapter import ShoperAdapter
-import os
-from dotenv import load_dotenv
 from secrets import compare_digest
 
-load_dotenv()
+from config.settings import settings
 
 # Named after the module, so records read "Api.webhook | ..." and point straight
 # at their source. Same pattern in every module.
@@ -17,12 +15,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET")
-
 
 @router.post("/webhooks/shoper/orders")
 def receive_order_webhook(order: dict, x_webhook_secret: str = Header(...)):
-    if not compare_digest(x_webhook_secret, WEBHOOK_SECRET):
+    if not compare_digest(x_webhook_secret, settings.webhook.secret.get_secret_value()):
         # WARNING, not ERROR: a rejected call is the guard doing its job, not a
         # fault. Still worth recording - a burst of these means someone probing.
         # Never log the secret that was sent, not even the wrong one.

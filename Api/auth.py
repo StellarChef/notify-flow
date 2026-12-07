@@ -1,27 +1,13 @@
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 import jwt
-from dotenv import load_dotenv
-import os
 from fastapi import APIRouter, HTTPException, status, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from Database.user_repository import UserRepository
 from models.enums import UserRole
 from models.schemas import Token, User, UserCreate, UserLogin, UserOut
 from Services.auth_service import Auth
-
-load_dotenv()
-
-SECRET_KEY = os.getenv("SECRET_KEY", "")
-# Fail fast: without a strong key every token is forgeable or login crashes.
-if len(SECRET_KEY) < 32:
-    raise RuntimeError(
-        "SECRET_KEY is missing or shorter than 32 characters. "
-        "Generate one with: python3 -c \"import secrets; print(secrets.token_urlsafe(64))\""
-    )
-ALGORITHM = "HS256"
-# Read once at import: a bad value fails at startup, not on someone's login.
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
+from config.settings import settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -37,9 +23,13 @@ def create_access_token(user: User) -> str:
         "type": "access",
         "iat": datetime.now(timezone.utc),
         "exp": datetime.now(timezone.utc)
-        + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+        + timedelta(minutes=settings.auth.access_token_expire_minutes),
     }
-    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    return jwt.encode(
+        payload,
+        settings.auth.secret_key.get_secret_value(),
+        algorithm=settings.auth.algorithm,
+    )
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
@@ -76,7 +66,11 @@ async def get_current_user(
     try:
         # creds.credentials is the raw token - HTTPBearer strips "Bearer ".
         # decode() checks the signature AND exp; both failures land here.
-        payload = jwt.decode(creds.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(
+            creds.credentials,
+            settings.auth.secret_key.get_secret_value(),
+            algorithms=[settings.auth.algorithm],
+        )
     except jwt.PyJWTError as e:
         raise credentials_exception from e
 

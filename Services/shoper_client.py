@@ -1,15 +1,10 @@
-from dotenv import load_dotenv
 import requests
-import os
 import json
 from models.enums import OrderStatus, CLOSED
+from config.settings import settings
 
-load_dotenv()
-
-api_token = os.getenv("SHOPER_API_KEY")
-client_id = os.getenv("SHOPER_CLIENT_ID")
-shop_address = os.getenv("SHOP_ADDRESS")
-headers = {"Authorization": f"Bearer {api_token}"}
+shop_address = settings.shoper.shop_address
+headers = {"Authorization": f"Bearer {settings.shoper.api_key.get_secret_value()}"}
 
 
 def fetch_full_order(order_id: str) -> dict:

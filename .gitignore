@@ -19,6 +19,8 @@ statuses.json
 # directory, so the negation below would never be reached.
 config/*
 !config/*.example.json
+# Code, not shop data: the typed settings loader must be in the repo.
+!config/settings.py
 
 fetch_things.py
 

@@ -4,6 +4,7 @@
 fastapi==0.136.3
 uvicorn==0.48.0
 pydantic==2.13.4
+pydantic-settings==2.16.4  # typed, grouped config from .env (config/settings.py)
 email-validator==2.3.0      # required by pydantic.EmailStr
 
 # Database

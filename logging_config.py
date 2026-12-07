@@ -14,16 +14,17 @@ Levels used in this project:
 """
 
 import logging
-import os
 from logging.config import dictConfig
 from pathlib import Path
+
+from config.settings import settings
 
 # Logs land next to the code, in a folder git ignores. Absolute path, because
 # the working directory differs between `uvicorn main:app` and Docker.
 LOG_DIR = Path(__file__).parent / "logs"
 
 # Overridable without touching code: set LOG_LEVEL=DEBUG in .env when digging.
-LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+LOG_LEVEL = settings.logging.level
 
 LOGGING_CONFIG = {
     "version": 1,
